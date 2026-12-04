@@ -11,7 +11,7 @@ export interface Input { left: boolean; right: boolean; jump: boolean; jumpPress
 export interface Enemy { kind: 'moth' | 'flier'; x: number; y: number; vx: number; ox: number; oy: number; t: number; alive: boolean; squish: number; }
 export interface LilyState { x0: number; y: number; range: number; speed: number; x: number; dir: number; dx: number; }
 
-export type GameEvent = 'jump' | 'land' | 'ember' | 'lantern' | 'hurt' | 'bop' | 'splash' | 'win' | 'respawn' | 'step';
+export type GameEvent = 'jump' | 'land' | 'ember' | 'lantern' | 'hurt' | 'bop' | 'splash' | 'win' | 'respawn' | 'step' | 'out';
 
 export class Game {
   x: number; y: number;          // Wick's feet (centre x, bottom y) in tiles
@@ -112,7 +112,7 @@ export class Game {
   private die() {
     this.deaths++;
     this.respawning = 0.9;
-    this.events.push('splash');
+    this.events.push('splash', 'out');
   }
 
   private respawn() {
@@ -182,7 +182,7 @@ export class Game {
         if (t === 'w') { this.flames = Math.max(0, this.flames - 1); if (this.flames <= 0) this.die(); else { this.events.push('splash'); this.respawning = 0.6; this.deaths++; } return; }
       }
     }
-    if (this.y > ROWS + 1.5) { this.flames = Math.max(0, this.flames - 1); this.deaths++; this.respawning = 0.6; this.events.push('splash'); return; }
+    if (this.y > ROWS + 1.5) { this.flames = Math.max(0, this.flames - 1); if (this.flames <= 0) { this.die(); return; } this.deaths++; this.respawning = 0.6; this.events.push('splash'); return; }
 
     // embers
     this.L.embers.forEach(([ex, ey], i) => {

@@ -3,8 +3,8 @@ import { level, type LevelData } from './level';
 
 export const LEVELS: LevelData[] = [
   level('Lantern Path', 'Hop the gaps, grab embers, and light the paper lanterns.', 60, 96, b => {
-    b.ground(0, 14).begin(2, 10).embersRow(5, 11, 9, 2);
-    b.ground(18, 30).plat(22, 25, 8).embersRow(22, 25, 7).moth(28, 10);
+    b.ground(0, 15).begin(2, 10).embersRow(5, 11, 9, 2);
+    b.ground(18, 31).plat(22, 25, 8).embersRow(22, 25, 7);
     b.ground(33, 45, 9).lantern(35, 8).embersRow(38, 44, 8, 2);
     b.embersArc(45, 7, 5);
     b.ground(49, 60).embersRow(51, 59, 10, 2).moth(57, 10);

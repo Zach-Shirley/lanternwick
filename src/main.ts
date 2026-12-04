@@ -66,7 +66,12 @@ function win() {
   $('end-title').textContent = 'Moon gate reached!';
   $('end-stars').innerHTML = '★'.repeat(stars) + '<i>' + '★'.repeat(3 - stars) + '</i>';
   const t = game.time;
-  $('end-text').innerHTML = `Embers ${got}/${total}${emberStar ? ' ★' : ''} · time ${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')} (par ${Math.floor(L.par / 60)}:${String(L.par % 60).padStart(2, '0')})${timeStar ? ' ★' : ''}<br>Score ${score}${game.deaths === 0 ? ' (no-fall bonus +100)' : ''}${isBest ? ' · <b>new best!</b>' : ''}`;
+  const fmt = (v: number) => `${Math.floor(v / 60)}:${String(Math.floor(v % 60)).padStart(2, '0')}`;
+  const need = Math.ceil(total * 0.75);
+  $('end-text').innerHTML = `<span class="rule on">★ Reached the moon gate</span>`
+    + `<span class="rule ${emberStar ? 'on' : ''}">★ Embers ${got}/${total}${emberStar ? '' : ` (need ${need})`}</span>`
+    + `<span class="rule ${timeStar ? 'on' : ''}">★ Time ${fmt(t)}${timeStar ? '' : ` (par ${fmt(L.par)})`}</span>`
+    + `Score ${score}${game.deaths === 0 ? ' (no-fall bonus +100)' : ''}${isBest ? ' · <b>new best!</b>' : ''}`;
   const next = levelIndex + 1 < LEVELS.length;
   $('end-primary').textContent = next ? 'Next level' : 'Play again';
   endPrimary = () => start(next ? levelIndex + 1 : 0);
@@ -82,7 +87,8 @@ function show(id: string) {
   for (const o of OVERLAYS) $(o).hidden = o !== id;
   $('touch').hidden = true;
   if (id === 'end' || id === 'paused') (document.activeElement as HTMLElement | null)?.blur();
-  else ($(id).querySelector('button') as HTMLElement | null)?.focus();
+  else ($(id).querySelector('button') as HTMLElement | null)?.focus({ preventScroll: true });
+  ($(id).querySelector('.panel') as HTMLElement).scrollTop = 0;
 }
 function hideAll() { for (const o of OVERLAYS) $(o).hidden = true; if (running) $('touch').hidden = !touch; }
 let endPrimary = () => {}, endSecondary = () => {};
@@ -114,7 +120,9 @@ function openLevels() {
     btn.className = 'level'; btn.type = 'button';
     btn.disabled = i > 0 && !b[i - 1] && !b[i];
     const s = b[i]?.stars || 0;
-    btn.innerHTML = `<b>${i + 1}</b><span>${L.name}</span><em>${b[i] ? `best ${b[i].score}` : L.brief}</em><span class="st">${'★'.repeat(s)}<i>${'★'.repeat(3 - s)}</i></span>`;
+    const stars = btn.disabled ? `<span class="lock">🔒 Finish level ${i}</span>` : `<span class="st">${'★'.repeat(s)}<i>${'★'.repeat(3 - s)}</i></span>`;
+    btn.innerHTML = `<b>${i + 1}</b><span>${L.name}</span><em>${b[i] ? `best ${b[i].score}` : L.brief}</em>${stars}`;
+    if (btn.disabled) btn.setAttribute('aria-label', `${L.name}, locked`);
     btn.addEventListener('click', () => { unlock(); sfx('click'); start(i); });
     grid.appendChild(btn);
   });
@@ -194,6 +202,7 @@ function frame(now: number) {
       if (ev === 'ember') view.burst(game.x, game.y - 0.5, '#ffc95a', 8);
       if (ev === 'lantern') { view.burst(game.x, game.y - 1, '#ff9a3a', 18); banner('Lantern lit'); }
       if (ev === 'bop') view.burst(game.x, game.y, '#b9a8e8', 14);
+      if (ev === 'out') banner(game.lit.size ? 'Out of flames! Back to the last lantern' : 'Out of flames! Back to the start');
       if (ev === 'hurt') view.burst(game.x, game.y - 0.8, '#ff6a3a', 10);
       if (ev === 'win') { view.burst(game.x, game.y - 1, '#e8efff', 30); win(); }
     }
