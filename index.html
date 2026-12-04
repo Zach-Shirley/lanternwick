@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="theme-color" content="#070b24" />
+    <meta name="description" content="Lanternwick: guide Wick, a little candle sprite, through a moonlit paper-lantern forest. Your light reveals hidden paths." />
+    <meta property="og:title" content="Lanternwick" />
+    <meta property="og:description" content="A little candle sprite, a moonlit forest, and paths only your light can find." />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icon-192.png" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <title>Lanternwick</title>
+  </head>
+  <body>
+    <canvas id="scene"></canvas>
+
+    <div class="hud" id="hud" hidden>
+      <div class="pill" id="flames" aria-label="Flames"></div>
+      <div class="pill"><span class="ember">◆</span><b id="embers">0</b></div>
+      <div class="pill"><b id="time">0:00</b></div>
+      <div class="pill dim" id="lvl-name"></div>
+      <button class="pill btn-pause" id="pause" type="button" aria-label="Pause">❚❚</button>
+    </div>
+    <div class="banner" id="banner"></div>
+
+    <div class="touch" id="touch" hidden>
+      <div class="dpad">
+        <button type="button" data-act="left" aria-label="Left">◀</button>
+        <button type="button" data-act="right" aria-label="Right">▶</button>
+      </div>
+      <button type="button" class="jump" data-act="jump" aria-label="Jump">⤒</button>
+    </div>
+
+    <section class="overlay" id="menu">
+      <div class="panel">
+        <h1 class="logo">Lantern<span>wick</span></h1>
+        <p class="tag">A little candle in a moonlit forest. Your light finds the path.</p>
+        <button class="btn primary" id="play" type="button">Play</button>
+        <button class="btn" id="levels-btn" type="button">Levels <span id="stars-total"></span></button>
+        <button class="btn" id="how-btn" type="button">How to play</button>
+        <div class="toggles">
+          <button class="chip" id="music-btn" type="button" aria-pressed="true">♪ Music</button>
+          <button class="chip" id="sfx-btn" type="button" aria-pressed="true">🔊 Sound</button>
+        </div>
+        <p class="records" id="records"></p>
+      </div>
+    </section>
+
+    <section class="overlay" id="levels" hidden>
+      <div class="panel wide">
+        <h2>Levels</h2>
+        <p class="tag">Stars: reach the moon gate · gather 75% of embers · beat the par time.</p>
+        <div class="level-grid" id="level-grid"></div>
+        <button class="btn ghost" id="levels-back" type="button">Back</button>
+      </div>
+    </section>
+
+    <section class="overlay" id="how" hidden>
+      <div class="panel">
+        <h2>How to play</h2>
+        <ul class="how">
+          <li>Move with ← → or A / D. Jump with Space, ↑ or W. Hold jump to go higher.</li>
+          <li>On touch: arrows on the left, jump on the right.</li>
+          <li>Your flame lights the way. Dotted <b>shade blocks</b> turn solid when your light touches them.</li>
+          <li>Touch a <b>paper lantern</b> to light it. It becomes your restart point and refills your flame.</li>
+          <li>Thorns, water and moths shrink your flame. Hop on a moth from above to bop it.</li>
+          <li>Gather ◆ embers and reach the glowing <b>moon gate</b>.</li>
+        </ul>
+        <button class="btn primary" id="how-close" type="button">Got it</button>
+      </div>
+    </section>
+
+    <section class="overlay" id="paused" hidden>
+      <div class="panel">
+        <h2>Paused</h2>
+        <button class="btn primary" id="resume" type="button">Resume</button>
+        <button class="btn" id="restart" type="button">Restart level</button>
+        <button class="btn" id="quit" type="button">Main menu</button>
+      </div>
+    </section>
+
+    <section class="overlay" id="end" hidden>
+      <div class="panel">
+        <h2 id="end-title">Moon gate reached!</h2>
+        <div class="end-stars" id="end-stars"></div>
+        <p class="tag" id="end-text"></p>
+        <button class="btn primary" id="end-primary" type="button">Next level</button>
+        <button class="btn" id="end-secondary" type="button">Levels</button>
+      </div>
+    </section>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
