@@ -241,10 +241,11 @@ export class Renderer {
       c.fillStyle = gr; c.beginPath(); c.roundRect(px + 1, py + 1, s - 2, s - 2, s * 0.15); c.fill();
       c.strokeStyle = 'rgba(255,255,255,0.6)'; c.lineWidth = 1.5; c.stroke();
       c.globalAlpha = 1;
-    } else if (dist < LIGHT * 2) {
-      // a faint hint of where shade blocks wait
-      c.globalAlpha = 0.18 + Math.sin(t * 2 + x) * 0.05;
-      c.strokeStyle = '#b79bff'; c.setLineDash([3, 4]); c.lineWidth = 1;
+    } else if (dist < LIGHT * 3.5) {
+      // a dotted hint of where shade blocks wait
+      c.globalAlpha = 0.5 + Math.sin(t * 2 + x) * 0.12;
+      c.fillStyle = 'rgba(150,120,255,0.12)'; c.fillRect(px + 3, py + 3, s - 6, s - 6);
+      c.strokeStyle = '#c9b2ff'; c.setLineDash([4, 4]); c.lineWidth = 2;
       c.strokeRect(px + 3, py + 3, s - 6, s - 6); c.setLineDash([]);
       c.globalAlpha = 1;
     }
