@@ -35,7 +35,7 @@ Vite and TypeScript, drawn on a 2D canvas, with no runtime dependencies. Levels 
 
 ## Verification
 
-- `npm test` (20 tests): a reachability search over each level's tiles confirms that the moon gate and every lantern can be reached with Wick's real jump height and distance, and that no ember is buried in stone. Movement tests cover running, jumping, coyote time, short hops, one-way branches, shade blocks turning solid only in light, thorns and water.
+- `npm test` (20 tests): a reachability search over each level's tiles confirms that each level's moon gate can be reached with Wick's real jump height and distance, and that no ember is buried in stone. Movement tests cover standing, jump height and gap distance, falling into a pit and respawning, shade blocks holding Wick only when lit, jumping up through branches, lanterns as checkpoints, bopping or bumping a moth, and thorns.
 - Headless Chromium (Playwright): menu, how-to screen, play, pause (Space can't press a button by accident and Enter resumes), reaching the gate, the stars and score screen, the best score being saved, moving to the next level, every level's opening view, the 812×375 touch layout, and an offline reload under `/play/lanternwick/` served by the service worker. No console errors.
 - A separate AI agent play-tested the live site in a browser.
 - Not tested: real phones and how the music sounds on phone speakers.
