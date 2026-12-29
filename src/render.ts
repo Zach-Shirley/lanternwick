@@ -1,6 +1,6 @@
 // Canvas drawing: moonlit paper-lantern forest, tiles, Wick, moths, and the darkness/light pass.
 import { ROWS } from './level';
-import { LIGHT, LANTERN_LIGHT, type Game } from './game';
+import { LANTERN_LIGHT, LIGHT, type Game } from './game';
 
 function rng(seed: number) { let s = seed; return () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; }
 
@@ -15,6 +15,9 @@ export class Renderer {
   s = 40;                 // pixels per tile
   camX = 0; camY = 0;
   w = 0; h = 0;
+  flowerSeen = false;     // this level's moonflower was found on an earlier run
+  blue = false;           // all six found: Wick burns blue
+  private lightR = LIGHT;
   bottomPad = 0;          // pixels reserved for touch controls
   private particles: { x: number; y: number; vx: number; vy: number; life: number; c: string }[] = [];
 
@@ -128,6 +131,7 @@ export class Renderer {
       else if (tch === '^') this.thorn(px, py, t);
       else if (tch === 'w') this.water(px, py, g.L.tiles[y - 1]?.[x] !== 'w', t, x);
       else if (tch === '~') this.shadeBlock(g, px, py, x, y, t);
+      else if (tch === '%') this.nightBlock(g, px, py, x, y, t);
     }
     // lilies
     for (const lp of g.lilies) {
@@ -147,6 +151,7 @@ export class Renderer {
     });
     // lanterns (checkpoints)
     g.L.lanterns.forEach(([lx, ly], i) => this.lantern(this.sx(lx + 0.5), this.sy(ly), g.lit.has(i), t));
+    if (g.L.flower && !g.flowerGot) this.flower(this.sx(g.L.flower[0] + 0.5), this.sy(g.L.flower[1] + 0.5), t, this.flowerSeen);
     // moon gate
     this.gate(this.sx(g.L.gate[0] + 0.5), this.sy(g.L.gate[1] + 1), t);
     // moths
@@ -167,7 +172,8 @@ export class Renderer {
     const d = this.dctx;
     d.globalCompositeOperation = 'source-over';
     d.clearRect(0, 0, this.w, this.h);
-    d.fillStyle = 'rgba(4,8,26,0.62)'; d.fillRect(0, 0, this.w, this.h);
+    this.lightR += (g.light - this.lightR) * Math.min(1, dt * 14);
+    d.fillStyle = `rgba(4,8,26,${0.62 - 0.14 * (1 - this.lightR / LIGHT)})`; d.fillRect(0, 0, this.w, this.h);
     d.globalCompositeOperation = 'destination-out';
     const hole = (x: number, y: number, r: number, a = 1) => {
       const gr = d.createRadialGradient(x, y, 0, x, y, r);
@@ -175,13 +181,15 @@ export class Renderer {
       d.fillStyle = gr; d.fillRect(x - r, y - r, r * 2, r * 2);
     };
     const flick = 1 + Math.sin(t * 13) * 0.02 + Math.sin(t * 7.3) * 0.02;
-    if (g.respawning <= 0) hole(this.sx(g.x), this.sy(g.y - 0.6), LIGHT * s * 1.1 * flick);
+    if (g.respawning <= 0) hole(this.sx(g.x), this.sy(g.y - 0.6), Math.max(1.5, this.lightR) * s * 1.1 * flick);
+    if (g.hidden) for (let y = 0; y < ROWS; y++) for (let x = x0; x <= x1; x++) if (g.nightSolid(x, y)) hole(this.sx(x + 0.5), this.sy(y + 0.5), s * 1.1, 0.7);
+    if (g.L.flower && !g.flowerGot) hole(this.sx(g.L.flower[0] + 0.5), this.sy(g.L.flower[1] + 0.5), s * 1.5, 0.9);
     g.L.lanterns.forEach(([lx, ly], i) => hole(this.sx(lx + 0.5), this.sy(ly + 0.3), (g.lit.has(i) ? LANTERN_LIGHT * 1.1 : 0.9) * s, g.lit.has(i) ? 1 : 0.4));
     g.L.embers.forEach(([ex, ey], i) => { if (!g.embersGot.has(i)) hole(this.sx(ex + 0.5), this.sy(ey + 0.5), s * 0.9, 0.5); });
     hole(this.sx(g.L.gate[0] + 0.5), this.sy(g.L.gate[1] - 0.2), s * 2.6, 0.9);
     c.drawImage(this.dark, 0, 0, this.w, this.h);
     // warm glow around Wick
-    if (g.respawning <= 0) {
+    if (g.respawning <= 0 && !g.hidden) {
       c.globalCompositeOperation = 'lighter';
       const wx = this.sx(g.x), wy = this.sy(g.y - 0.9);
       const wg = c.createRadialGradient(wx, wy, 0, wx, wy, s * 2.2);
@@ -249,6 +257,28 @@ export class Renderer {
       c.strokeRect(px + 3, py + 3, s - 6, s - 6); c.setLineDash([]);
       c.globalAlpha = 1;
     }
+  }
+  /** the opposite of a shade block: pale stone in the dark, a dotted ghost in the light */
+  private nightBlock(g: Game, px: number, py: number, x: number, y: number, t: number) {
+    const c = this.ctx, s = this.s;
+    if (g.nightSolid(x, y) && g.hidden) {
+      const gr = c.createLinearGradient(px, py, px, py + s); gr.addColorStop(0, '#e6f3ff'); gr.addColorStop(1, '#5f8fc4');
+      c.fillStyle = gr; c.beginPath(); c.roundRect(px + 1, py + 1, s - 2, s - 2, s * 0.15); c.fill();
+      c.strokeStyle = '#ffffff'; c.lineWidth = 1.5; c.stroke();
+      c.fillStyle = 'rgba(40,80,130,0.55)'; c.beginPath(); c.arc(px + s * 0.5, py + s * 0.5, s * 0.2, 0.6, 5.2); c.arc(px + s * 0.58, py + s * 0.44, s * 0.15, 4.9, 0.9, true); c.fill();
+    } else {
+      c.globalAlpha = 0.65 + Math.sin(t * 2 + x) * 0.12;
+      c.strokeStyle = '#bfe4ff'; c.setLineDash([4, 4]); c.lineWidth = 2; c.strokeRect(px + 3, py + 3, s - 6, s - 6); c.setLineDash([]);
+      c.beginPath(); c.arc(px + s * 0.5, py + s * 0.5, s * 0.17, 0.6, 5.2); c.stroke();
+      c.globalAlpha = 1;
+    }
+  }
+  private flower(x: number, y: number, t: number, seen: boolean) {
+    const c = this.ctx, s = this.s; c.save(); c.translate(x, y + Math.sin(t * 1.8) * s * 0.06); if (seen) c.globalAlpha = 0.45;
+    const gl = c.createRadialGradient(0, 0, 0, 0, 0, s * 0.95); gl.addColorStop(0, 'rgba(190,225,255,0.75)'); gl.addColorStop(1, 'rgba(150,190,255,0)'); c.fillStyle = gl; c.fillRect(-s, -s, s * 2, s * 2);
+    c.rotate(Math.sin(t) * 0.12);
+    for (let i = 0; i < 6; i++) { c.fillStyle = i % 2 ? '#ffffff' : '#cfe4ff'; c.save(); c.rotate(i * Math.PI / 3); c.beginPath(); c.ellipse(0, -s * 0.22, s * 0.12, s * 0.22, 0, 0, 7); c.fill(); c.restore(); }
+    c.fillStyle = '#ffd76a'; c.beginPath(); c.arc(0, 0, s * 0.11, 0, 7); c.fill(); c.restore();
   }
   private lantern(px: number, topY: number, lit: boolean, t: number) {
     const c = this.ctx, s = this.s;
@@ -320,15 +350,15 @@ export class Renderer {
     // wick string
     c.strokeStyle = '#3a2a30'; c.lineWidth = 2; c.beginPath(); c.moveTo(0, -bh); c.lineTo(0, -bh - s * 0.08); c.stroke();
     // flame: size shows remaining flames
-    const fs = 0.6 + g.flames * 0.18;
+    const fs = (0.6 + g.flames * 0.18) * (g.hidden ? 0.3 : 1);
     const fl = Math.sin(t * 18) * 0.06 + Math.sin(t * 11) * 0.05;
     const fx = -g.vx * 0.012 * s, fy = -bh - s * 0.08;
     const og = c.createRadialGradient(fx * 0.5, fy - s * 0.18 * fs, 0, fx * 0.5, fy - s * 0.18 * fs, s * 0.4 * fs);
-    og.addColorStop(0, 'rgba(255,200,90,0.8)'); og.addColorStop(1, 'rgba(255,100,30,0)');
+    og.addColorStop(0, this.blue ? 'rgba(130,200,255,0.8)' : 'rgba(255,200,90,0.8)'); og.addColorStop(1, this.blue ? 'rgba(60,110,255,0)' : 'rgba(255,100,30,0)');
     c.fillStyle = og; c.fillRect(-s * 0.5, fy - s * 0.7, s, s * 0.8);
-    c.fillStyle = '#ff8a2a';
+    c.fillStyle = this.blue ? '#4aa3ff' : '#ff8a2a';
     c.beginPath(); c.moveTo(-s * 0.13 * fs, fy); c.quadraticCurveTo(-s * 0.15 * fs, fy - s * 0.2 * fs, fx, fy - s * (0.42 + fl) * fs); c.quadraticCurveTo(s * 0.15 * fs, fy - s * 0.2 * fs, s * 0.13 * fs, fy); c.closePath(); c.fill();
-    c.fillStyle = '#ffe9a0';
+    c.fillStyle = this.blue ? '#e6f5ff' : '#ffe9a0';
     c.beginPath(); c.moveTo(-s * 0.06 * fs, fy); c.quadraticCurveTo(-s * 0.07 * fs, fy - s * 0.12 * fs, fx * 0.6, fy - s * (0.26 + fl) * fs); c.quadraticCurveTo(s * 0.07 * fs, fy - s * 0.12 * fs, s * 0.06 * fs, fy); c.closePath(); c.fill();
     c.restore();
   }

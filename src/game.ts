@@ -3,15 +3,16 @@ import { ROWS, type LevelData } from './level';
 
 export const LIGHT = 4.2;          // Wick's light radius in tiles
 export const LANTERN_LIGHT = 3.6;
+export const HIDDEN_LIGHT = 0;     // with the flame hidden
 const GRAV = 62, JUMP_V = 20.5, RUN = 6.6, ACCEL = 60, AIR_ACCEL = 38, FRICTION = 50, MAX_FALL = 22;
 const PW = 0.62, PH = 0.86;        // Wick's hitbox
 
-export interface Input { left: boolean; right: boolean; jump: boolean; jumpPressed: boolean; }
+export interface Input { left: boolean; right: boolean; jump: boolean; jumpPressed: boolean; hidePressed?: boolean; }
 
 export interface Enemy { kind: 'moth' | 'flier'; x: number; y: number; vx: number; ox: number; oy: number; t: number; alive: boolean; squish: number; }
 export interface LilyState { x0: number; y: number; range: number; speed: number; x: number; dir: number; dx: number; }
 
-export type GameEvent = 'jump' | 'land' | 'ember' | 'lantern' | 'hurt' | 'bop' | 'splash' | 'win' | 'respawn' | 'step' | 'out';
+export type GameEvent = 'jump' | 'land' | 'ember' | 'lantern' | 'hurt' | 'bop' | 'splash' | 'win' | 'respawn' | 'step' | 'out' | 'hide' | 'show' | 'flower';
 
 export class Game {
   x: number; y: number;          // Wick's feet (centre x, bottom y) in tiles
@@ -28,6 +29,8 @@ export class Game {
   enemies: Enemy[];
   lilies: LilyState[];
   won = false;
+  hidden = false;                // is Wick hiding the flame?
+  flowerGot = false;
   events: GameEvent[] = [];
   private coyote = 0;
   private buffer = 0;
@@ -49,9 +52,12 @@ export class Game {
     return this.L.tiles[y][x];
   }
 
+  get light() { return this.hidden ? HIDDEN_LIGHT : LIGHT; }
+  /** Night blocks are the other way round: they only hold you where no light falls. */
+  nightSolid(tx: number, ty: number) { return this.tile(tx, ty) === '%' && !this.isLit(tx + 0.5, ty + 0.5); }
   /** a shade block counts as solid only when light reaches it */
   isLit(cx: number, cy: number): boolean {
-    if (Math.hypot(cx - this.x, cy - (this.y - 0.5)) < LIGHT) return true;
+    if (Math.hypot(cx - this.x, cy - (this.y - 0.5)) < this.light) return true;
     for (const i of this.lit) {
       const [lx, ly] = this.L.lanterns[i];
       if (Math.hypot(cx - (lx + 0.5), cy - (ly + 0.5)) < LANTERN_LIGHT) return true;
@@ -83,7 +89,7 @@ export class Game {
       const ty = Math.floor(this.y);
       for (let tx = l; tx <= r; tx++) {
         const t = this.tile(tx, ty);
-        const oneWay = t === '=' && prevY <= ty + 0.001;
+        const oneWay = (t === '=' || this.nightSolid(tx, ty)) && prevY <= ty + 0.001;
         if (this.solid(tx, ty) || oneWay) { this.y = ty; this.vy = 0; return true; }
       }
       // lilies
@@ -119,6 +125,7 @@ export class Game {
     [this.x, this.y] = this.checkpoint;
     this.vx = this.vy = 0;
     if (this.flames <= 0) this.flames = 3;
+    this.hidden = false;
     this.invuln = 1.2;
     this.events.push('respawn');
   }
@@ -144,6 +151,8 @@ export class Game {
 
     // ride the lily we stand on
     if (this.grounded && this.onLily >= 0) this.x += this.lilies[this.onLily].dx;
+
+    if (inp.hidePressed) { this.hidden = !this.hidden; this.events.push(this.hidden ? 'hide' : 'show'); }
 
     const dir = (inp.right ? 1 : 0) - (inp.left ? 1 : 0);
     if (dir) this.facing = dir;
@@ -189,6 +198,8 @@ export class Game {
       if (this.embersGot.has(i)) return;
       if (Math.abs(ex + 0.5 - this.x) < 0.7 && Math.abs(ey + 0.5 - (this.y - PH / 2)) < 0.8) { this.embersGot.add(i); this.events.push('ember'); }
     });
+    const f = this.L.flower;
+    if (f && !this.flowerGot && Math.abs(f[0] + 0.5 - this.x) < 0.8 && Math.abs(f[1] + 0.5 - (this.y - PH / 2)) < 0.9) { this.flowerGot = true; this.events.push('flower'); }
     // lanterns: touch to light, becomes the checkpoint
     this.L.lanterns.forEach(([lx, ly], i) => {
       if (this.lit.has(i)) return;

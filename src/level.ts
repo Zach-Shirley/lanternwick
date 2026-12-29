@@ -1,5 +1,6 @@
 // Level format and a tiny builder for writing levels by hand.
-// Tiles: '#' moss stone, '=' one-way branch, '~' shade block (solid only in light), '^' thorns, 'w' water.
+// Tiles: '%' night block (solid only in the dark),
+// '#' moss stone, '=' one-way branch, '~' shade block (solid only in light), '^' thorns, 'w' water.
 
 export const ROWS = 14;
 
@@ -17,6 +18,7 @@ export interface LevelData {
   lanterns: [number, number][];
   lilies: Lily[];
   spawns: Spawn[];
+  flower: [number, number] | null;   // the hidden moonflower
 }
 
 export class Builder {
@@ -27,6 +29,7 @@ export class Builder {
   lanterns: [number, number][] = [];
   lilies: Lily[] = [];
   spawns: Spawn[] = [];
+  bloom: [number, number] | null = null;
   constructor(public width: number) {
     this.tiles = Array.from({ length: ROWS }, () => Array(width).fill(' '));
   }
@@ -37,6 +40,8 @@ export class Builder {
   block(x0: number, x1: number, y0: number, y1 = y0) { for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) this.set(x, y, '#'); return this; }
   plat(x0: number, x1: number, y: number) { for (let x = x0; x <= x1; x++) this.set(x, y, '='); return this; }
   shade(x0: number, x1: number, y: number) { for (let x = x0; x <= x1; x++) this.set(x, y, '~'); return this; }
+  night(x0: number, x1: number, y: number) { for (let x = x0; x <= x1; x++) this.set(x, y, '%'); return this; }
+  flower(x: number, y: number) { this.bloom = [x, y]; return this; }
   thorns(x0: number, x1: number, y: number) { for (let x = x0; x <= x1; x++) this.set(x, y, '^'); return this; }
   water(x0: number, x1: number) { for (let x = x0; x <= x1; x++) for (let y = 12; y < ROWS; y++) this.set(x, y, 'w'); return this; }
   ember(x: number, y: number) { this.embers.push([x, y]); return this; }
@@ -53,5 +58,5 @@ export class Builder {
 export function level(name: string, brief: string, par: number, width: number, build: (b: Builder) => void): LevelData {
   const b = new Builder(width);
   build(b);
-  return { name, brief, par, tiles: b.tiles, width, start: b.start, gate: b.gate, embers: b.embers, lanterns: b.lanterns, lilies: b.lilies, spawns: b.spawns };
+  return { name, brief, par, tiles: b.tiles, width, start: b.start, gate: b.gate, embers: b.embers, lanterns: b.lanterns, lilies: b.lilies, spawns: b.spawns, flower: b.bloom };
 }

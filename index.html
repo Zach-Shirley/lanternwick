@@ -18,17 +18,20 @@
     <div class="hud" id="hud" hidden>
       <div class="pill" id="flames" aria-label="Flames"></div>
       <div class="pill"><span class="ember">◆</span><b id="embers">0</b></div>
+      <div class="pill bloom-pill" aria-label="Moonflower"><i class="bloom" id="flower"></i></div>
       <div class="pill"><b id="time">0:00</b></div>
       <div class="pill dim" id="lvl-name"></div>
       <button class="pill btn-pause" id="pause" type="button" aria-label="Pause">❚❚</button>
     </div>
     <div class="banner" id="banner"></div>
+    <div class="hint" id="hint" hidden></div>
 
     <div class="touch" id="touch" hidden>
       <div class="dpad">
         <button type="button" data-act="left" aria-label="Left">◀</button>
         <button type="button" data-act="right" aria-label="Right">▶</button>
       </div>
+      <button type="button" class="hide" id="t-hide" aria-label="Hide or show your flame">🌙</button>
       <button type="button" class="jump" data-act="jump" aria-label="Jump">⤒</button>
     </div>
 
@@ -62,6 +65,7 @@
           <li>Move with ← → or A / D. Jump with Space, ↑ or W. Hold jump to go higher.</li>
           <li>On touch: arrows on the left, jump on the right.</li>
           <li>Your flame lights the way. Dotted <b>shade blocks</b> turn solid when your light touches them.</li>
+          <li>Press ↓, S or Shift, or tap 🌙, to <b>hide your flame</b>, and again to light it. Pale <b>moon blocks</b> are solid only in the dark, and shade blocks vanish. Every level hides one <b>moonflower</b>.</li>
           <li>Touch a <b>paper lantern</b> to light it. It becomes your restart point and refills your flame.</li>
           <li>Wick has 3 flames. Thorns, water and moths each cost one; lose them all and you go back to the last lantern. Hop on a moth from above to bop it.</li>
           <li>Gather ◆ embers and reach the glowing <b>moon gate</b>.</li>

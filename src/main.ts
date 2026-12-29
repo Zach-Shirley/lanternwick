@@ -12,6 +12,13 @@ const store = {
   set best(v: Best[]) { localStorage.setItem('lanternwick.best', JSON.stringify(v)); },
 };
 
+/** which levels' moonflowers have been found */
+const flowers: boolean[] = (() => { try { const v = JSON.parse(localStorage.getItem('lanternwick.flowers') || '[]'); return Array.isArray(v) ? v.map(Boolean) : []; } catch { return []; } })();
+const found = () => LEVELS.filter((_, i) => flowers[i]).length;
+// tips, each until you've done it once
+const learned = new Set((localStorage.getItem('lanternwick.learned') || (localStorage.getItem('lanternwick.seenHow') ? 'move' : '')).split(','));
+function learn(what: string) { if (!learned.has(what)) { learned.add(what); localStorage.setItem('lanternwick.learned', [...learned].filter(Boolean).join()); } }
+
 const canvas = $<HTMLCanvasElement>('scene');
 const view = new Renderer(canvas);
 const touch = matchMedia('(pointer: coarse)').matches;
@@ -27,10 +34,11 @@ resize();
 function start(i: number) {
   levelIndex = i;
   game = new Game(LEVELS[i]);
-  running = true; paused = false; ended = false;
+  running = true; paused = false; ended = false; hidePressed = false; $('t-hide').classList.remove('dark');
   hideAll();
   $('hud').hidden = false;
   $('touch').hidden = !touch;
+  view.flowerSeen = !!flowers[i]; view.blue = found() === LEVELS.length;
   $('lvl-name').textContent = `${i + 1}. ${LEVELS[i].name}`;
   resize();
   view.follow(game, 0, true);
@@ -45,9 +53,21 @@ function hud() {
     $('flames').innerHTML = [0, 1, 2].map(k => `<i class="flame ${k < game.flames ? '' : 'out'}"></i>`).join('');
     lastFlames = game.flames;
   }
+  $('flower').classList.toggle('got', game.flowerGot || !!flowers[levelIndex]);
   if (game.embersGot.size !== lastEmbers) { $('embers').textContent = `${game.embersGot.size}/${game.L.embers.length}`; lastEmbers = game.embersGot.size; }
   const t = Math.floor(game.time);
   $('time').textContent = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
+}
+
+function hint() {
+  let text = '';
+  if (running && !paused && !ended) {
+    const f = game.L.flower;
+    if (!learned.has('move')) text = touch ? '◀ ▶ to walk, ⤒ to jump' : '← → to walk, Space to jump';
+    else if (!learned.has('hide') && f && Math.abs(f[0] - game.x) < 8) text = `${touch ? 'Tap 🌙' : 'Press ↓'} to hide your flame. Moon blocks are solid in the dark`;
+  }
+  if ($('hint').textContent !== text) $('hint').textContent = text;
+  $('hint').hidden = !text;
 }
 
 function win() {
@@ -106,7 +126,7 @@ function openMenu() {
   const stars = b.reduce((a, x) => a + (x?.stars || 0), 0);
   const score = b.reduce((a, x) => a + (x?.score || 0), 0);
   $('stars-total').textContent = `★ ${stars}/${LEVELS.length * 3}`;
-  $('records').textContent = score ? `Best total score ${score}` : '';
+  $('records').textContent = [score ? `Best total score ${score}` : '', b.length || found() ? `Moonflowers ${found()} of ${LEVELS.length}` : ''].filter(Boolean).join(' · ');
   $('play').textContent = b.length ? (firstUnfinished() === 0 && b[0] ? 'Play from level 1' : `Continue: level ${firstUnfinished() + 1}`) : 'Play';
   syncToggles();
   show('menu');
@@ -121,7 +141,7 @@ function openLevels() {
     btn.disabled = i > 0 && !b[i - 1] && !b[i];
     const s = b[i]?.stars || 0;
     const stars = btn.disabled ? `<span class="lock">🔒 Finish level ${i}</span>` : `<span class="st">${'★'.repeat(s)}<i>${'★'.repeat(3 - s)}</i></span>`;
-    btn.innerHTML = `<b>${i + 1}</b><span>${L.name}</span><em>${b[i] ? `best ${b[i].score}` : L.brief}</em>${stars}`;
+    btn.innerHTML = `${flowers[i] ? '<i class="bloom" title="Moonflower found"></i>' : ''}<b>${i + 1}</b><span>${L.name}</span><em>${b[i] ? `best ${b[i].score}` : L.brief}</em>${stars}`;
     if (btn.disabled) btn.setAttribute('aria-label', `${L.name}, locked`);
     btn.addEventListener('click', () => { unlock(); sfx('click'); start(i); });
     grid.appendChild(btn);
@@ -151,7 +171,7 @@ $('sfx-btn').addEventListener('click', () => { unlock(); setSfx(!getPrefs().sfx)
 
 // ---------- input ----------
 const held = { left: false, right: false, jump: false };
-let jumpPressed = false;
+let jumpPressed = false, hidePressed = false;
 const KEYS: Record<string, keyof typeof held> = { arrowleft: 'left', a: 'left', arrowright: 'right', d: 'right', ' ': 'jump', arrowup: 'jump', w: 'jump', z: 'jump' };
 window.addEventListener('keydown', e => {
   unlock();
@@ -169,6 +189,7 @@ window.addEventListener('keydown', e => {
     }
     return;
   }
+  if (k === 'arrowdown' || k === 's' || k === 'shift') { e.preventDefault(); if (!e.repeat) hidePressed = true; return; }
   const a = KEYS[k];
   if (!a) return;
   e.preventDefault();
@@ -179,7 +200,8 @@ window.addEventListener('keyup', e => { const a = KEYS[e.key.toLowerCase()]; if 
 window.addEventListener('blur', () => { held.left = held.right = held.jump = false; if (running && !paused) pause(true); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && running && !paused) pause(true); });
 
-document.querySelectorAll<HTMLButtonElement>('.touch button').forEach(b => {
+$('t-hide').addEventListener('pointerdown', e => { e.preventDefault(); unlock(); hidePressed = true; });
+document.querySelectorAll<HTMLButtonElement>('.touch button[data-act]').forEach(b => {
   const a = b.dataset.act as keyof typeof held;
   b.addEventListener('pointerdown', e => { e.preventDefault(); unlock(); b.setPointerCapture(e.pointerId); b.classList.add('on'); held[a] = true; if (a === 'jump') jumpPressed = true; });
   const up = () => { b.classList.remove('on'); held[a] = false; };
@@ -192,13 +214,18 @@ function frame(now: number) {
   const dt = Math.min(0.033, (now - last) / 1000); last = now;
   const t = now / 1000;
   if (running && !paused && !ended) {
-    const inp: Input = { left: held.left, right: held.right, jump: held.jump, jumpPressed };
-    jumpPressed = false;
+    const inp: Input = { left: held.left, right: held.right, jump: held.jump, jumpPressed, hidePressed };
+    jumpPressed = hidePressed = false;
     // fixed sub-steps keep collisions solid on slow frames
     const steps = Math.ceil(dt / (1 / 120));
-    for (let i = 0; i < steps; i++) game.update(dt / steps, i === 0 ? inp : { ...inp, jumpPressed: false });
+    for (let i = 0; i < steps; i++) game.update(dt / steps, i === 0 ? inp : { ...inp, jumpPressed: false, hidePressed: false });
     for (const ev of game.drain()) {
       sfx(ev);
+      if (ev === 'jump' && Math.abs(game.vx) > 1) learn('move');
+      if (ev === 'hide') learn('hide');
+      if (ev === 'hide' || ev === 'show') $('t-hide').classList.toggle('dark', game.hidden);
+      if (ev === 'respawn') $('t-hide').classList.remove('dark');
+      if (ev === 'flower') { view.burst(game.x, game.y - 0.8, '#dcecff', 26); const isNew = !flowers[levelIndex]; flowers[levelIndex] = true; localStorage.setItem('lanternwick.flowers', JSON.stringify(Array.from(LEVELS, (_, i) => !!flowers[i]))); const n = found(); view.blue = n === LEVELS.length; banner(isNew ? (view.blue ? 'All six! Wick burns blue' : `Moonflower ${n} of ${LEVELS.length}`) : 'Moonflower'); }
       if (ev === 'ember') view.burst(game.x, game.y - 0.5, '#ffc95a', 8);
       if (ev === 'lantern') { view.burst(game.x, game.y - 1, '#ff9a3a', 18); banner('Lantern lit'); }
       if (ev === 'bop') view.burst(game.x, game.y, '#b9a8e8', 14);
@@ -208,12 +235,13 @@ function frame(now: number) {
     }
     hud();
   }
+  hint();
   view.follow(game, dt);
   view.draw(game, t, dt);
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-if (!localStorage.getItem('lanternwick.seenHow')) show('how'); else openMenu();
+openMenu();
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   window.addEventListener('load', () => navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => {}));
