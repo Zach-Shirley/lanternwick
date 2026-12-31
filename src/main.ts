@@ -63,7 +63,7 @@ function hint() {
   let text = '';
   if (running && !paused && !ended) {
     const f = game.L.flower;
-    if (game.waiting && !learned.has('swap')) text = `${touch ? 'Now jump ⤒' : 'Now jump'} to ${game.hidden ? 'light' : 'hide'} your flame`;
+    if (game.waiting) text = learned.has('swap') ? 'Now jump' : `${touch ? 'Now jump ⤒' : 'Now jump'} to ${game.hidden ? 'light' : 'hide'} your flame`;
     else if (!learned.has('move')) text = touch ? '◀ ▶ to walk, ⤒ to jump' : '← → to walk, Space to jump';
     else if (!learned.has('hide') && f && Math.abs(f[0] - game.x) < 8) text = `${touch ? 'Tap 🌙' : 'Press ↓'} to hide your flame. Moon blocks are solid in the dark`;
   }
