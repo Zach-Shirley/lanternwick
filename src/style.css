@@ -102,3 +102,4 @@ html, body { margin: 0; height: 100%; background: #070b24; overflow: hidden; tou
 @media (max-width: 460px) { .touch .hide { width: 62px; height: 62px; margin-right: 10px; } }
 .hint:has(~ #touch:not([hidden])) { bottom: 138px; }
 @media (max-height: 520px) { .hint:has(~ #touch:not([hidden])) { bottom: 40px; max-width: 46vw; } }
+.how .t { display: none; } @media (hover: none) and (pointer: coarse) { .how .t { display: revert; } .how .k { display: none; } }

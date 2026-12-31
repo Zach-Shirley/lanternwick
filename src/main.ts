@@ -43,7 +43,7 @@ function start(i: number) {
   resize();
   view.follow(game, 0, true);
   banner(LEVELS[i].name);
-  hud();
+  lastEmbers = -1; hud();   // the total differs from level to level
 }
 function banner(text: string) { const b = $('banner'); b.textContent = text; b.classList.remove('show'); void b.offsetWidth; b.classList.add('show'); }
 
@@ -91,7 +91,8 @@ function win() {
   const need = Math.ceil(total * 0.75);
   $('end-text').innerHTML = `<span class="rule on">★ Reached the moon gate</span>`
     + `<span class="rule ${emberStar ? 'on' : ''}">★ Embers ${got}/${total}${emberStar ? '' : ` (need ${need})`}</span>`
-    + `<span class="rule ${timeStar ? 'on' : ''}">★ Time ${fmt(t)}${timeStar ? '' : ` (par ${fmt(L.par)})`}</span>`
+    + `<span class="rule ${timeStar ? 'on' : ''}">★ Time ${fmt(t)}${timeStar ? '' : ` (beat ${fmt(L.par)})`}</span>`
+    + (L.flower ? `<span class="rule ${game.flowerGot || flowers[levelIndex] ? 'on' : ''}">✿ Moonflower ${game.flowerGot || flowers[levelIndex] ? 'found' : 'not found yet'}</span>` : '')
     + `Score ${score}${game.deaths === 0 ? ' (no-fall bonus +100)' : ''}${isBest ? ' · <b>new best!</b>' : ''}`;
   const next = levelIndex + 1 < LEVELS.length;
   $('end-primary').textContent = next ? 'Next level' : 'Play again';
