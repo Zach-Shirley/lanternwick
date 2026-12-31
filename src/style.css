@@ -97,6 +97,8 @@ html, body { margin: 0; height: 100%; background: #070b24; overflow: hidden; tou
 .level .bloom { position: absolute; right: 8px; top: 8px; }
 .touch .hide { width: 68px; height: 68px; font-size: 26px; margin-left: auto; margin-right: 14px; }
 .touch .hide.dark { background: rgba(190, 225, 255, 0.55); }
+.touch .hide.wait { animation: wait 0.5s ease-in-out infinite alternate; }
+@keyframes wait { to { box-shadow: 0 0 0 5px rgba(255, 201, 90, 0.75); } }
 @media (max-width: 460px) { .touch .hide { width: 62px; height: 62px; margin-right: 10px; } }
 .hint:has(~ #touch:not([hidden])) { bottom: 138px; }
 @media (max-height: 520px) { .hint:has(~ #touch:not([hidden])) { bottom: 40px; max-width: 46vw; } }

@@ -34,7 +34,7 @@ resize();
 function start(i: number) {
   levelIndex = i;
   game = new Game(LEVELS[i]);
-  running = true; paused = false; ended = false; hidePressed = false; $('t-hide').classList.remove('dark');
+  running = true; paused = false; ended = false; hidePressed = false; $('t-hide').classList.remove('dark', 'wait');
   hideAll();
   $('hud').hidden = false;
   $('touch').hidden = !touch;
@@ -63,7 +63,8 @@ function hint() {
   let text = '';
   if (running && !paused && !ended) {
     const f = game.L.flower;
-    if (!learned.has('move')) text = touch ? '◀ ▶ to walk, ⤒ to jump' : '← → to walk, Space to jump';
+    if (game.waiting && !learned.has('swap')) text = `${touch ? 'Now jump ⤒' : 'Now jump'} to ${game.hidden ? 'light' : 'hide'} your flame`;
+    else if (!learned.has('move')) text = touch ? '◀ ▶ to walk, ⤒ to jump' : '← → to walk, Space to jump';
     else if (!learned.has('hide') && f && Math.abs(f[0] - game.x) < 8) text = `${touch ? 'Tap 🌙' : 'Press ↓'} to hide your flame. Moon blocks are solid in the dark`;
   }
   if ($('hint').textContent !== text) $('hint').textContent = text;
@@ -224,7 +225,9 @@ function frame(now: number) {
       if (ev === 'jump' && Math.abs(game.vx) > 1) learn('move');
       if (ev === 'hide') learn('hide');
       if (ev === 'hide' || ev === 'show') $('t-hide').classList.toggle('dark', game.hidden);
-      if (ev === 'respawn') $('t-hide').classList.remove('dark');
+      if (ev === 'ready' || ev === 'unready') $('t-hide').classList.toggle('wait', game.waiting);
+      if ((ev === 'hide' || ev === 'show') && $('t-hide').classList.contains('wait')) { $('t-hide').classList.remove('wait'); learn('swap'); }
+      if (ev === 'respawn') $('t-hide').classList.remove('dark', 'wait');
       if (ev === 'flower') { view.burst(game.x, game.y - 0.8, '#dcecff', 26); const isNew = !flowers[levelIndex]; flowers[levelIndex] = true; localStorage.setItem('lanternwick.flowers', JSON.stringify(Array.from(LEVELS, (_, i) => !!flowers[i]))); const n = found(); view.blue = n === LEVELS.length; banner(isNew ? (view.blue ? 'All six! Wick burns blue' : `Moonflower ${n} of ${LEVELS.length}`) : 'Moonflower'); }
       if (ev === 'ember') view.burst(game.x, game.y - 0.5, '#ffc95a', 8);
       if (ev === 'lantern') { view.burst(game.x, game.y - 1, '#ff9a3a', 18); banner('Lantern lit'); }

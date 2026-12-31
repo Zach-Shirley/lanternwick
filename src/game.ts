@@ -12,7 +12,7 @@ export interface Input { left: boolean; right: boolean; jump: boolean; jumpPress
 export interface Enemy { kind: 'moth' | 'flier'; x: number; y: number; vx: number; ox: number; oy: number; t: number; alive: boolean; squish: number; }
 export interface LilyState { x0: number; y: number; range: number; speed: number; x: number; dir: number; dx: number; }
 
-export type GameEvent = 'jump' | 'land' | 'ember' | 'lantern' | 'hurt' | 'bop' | 'splash' | 'win' | 'respawn' | 'step' | 'out' | 'hide' | 'show' | 'flower';
+export type GameEvent = 'jump' | 'land' | 'ember' | 'lantern' | 'hurt' | 'bop' | 'splash' | 'win' | 'respawn' | 'step' | 'out' | 'hide' | 'show' | 'ready' | 'unready' | 'flower';
 
 export class Game {
   x: number; y: number;          // Wick's feet (centre x, bottom y) in tiles
@@ -30,6 +30,7 @@ export class Game {
   lilies: LilyState[];
   won = false;
   hidden = false;                // is Wick hiding the flame?
+  waiting = false;               // a swap that happens as Wick's feet leave the block
   flowerGot = false;
   events: GameEvent[] = [];
   private coyote = 0;
@@ -106,6 +107,18 @@ export class Game {
     return false;
   }
 
+  private swap() { this.hidden = !this.hidden; this.events.push(this.hidden ? 'hide' : 'show'); }
+  /** Would the ground under Wick still be there with the flame the other way? */
+  private holdsAfterSwap(): boolean {
+    if (this.onLily >= 0) return true;
+    this.hidden = !this.hidden;
+    const ty = Math.floor(this.y + 0.01);
+    let holds = false;
+    for (let tx = Math.floor(this.x - PW / 2 + 0.01); tx <= Math.floor(this.x + PW / 2 - 0.01); tx++) if (this.solid(tx, ty) || this.tile(tx, ty) === '=' || this.nightSolid(tx, ty)) holds = true;
+    this.hidden = !this.hidden;
+    return holds;
+  }
+
   hurt() {
     if (this.invuln > 0 || this.respawning > 0) return;
     this.flames--;
@@ -125,7 +138,7 @@ export class Game {
     [this.x, this.y] = this.checkpoint;
     this.vx = this.vy = 0;
     if (this.flames <= 0) this.flames = 3;
-    this.hidden = false;
+    this.hidden = this.waiting = false;
     this.invuln = 1.2;
     this.events.push('respawn');
   }
@@ -152,7 +165,12 @@ export class Game {
     // ride the lily we stand on
     if (this.grounded && this.onLily >= 0) this.x += this.lilies[this.onLily].dx;
 
-    if (inp.hidePressed) { this.hidden = !this.hidden; this.events.push(this.hidden ? 'hide' : 'show'); }
+    if (inp.hidePressed) {
+      // on a block the swap would melt, it waits for the jump: two calm taps instead of a trick in mid-air
+      if (this.waiting) { this.waiting = false; this.events.push('unready'); }
+      else if (this.grounded && !this.holdsAfterSwap()) { this.waiting = true; this.events.push('ready'); }
+      else this.swap();
+    }
 
     const dir = (inp.right ? 1 : 0) - (inp.left ? 1 : 0);
     if (dir) this.facing = dir;
@@ -176,6 +194,7 @@ export class Game {
     const wasGrounded = this.grounded;
     this.onLily = -1;
     this.grounded = this.collideY(prevY);
+    if (this.waiting && !this.grounded) { this.waiting = false; this.swap(); }
     if (this.grounded) {
       this.coyote = 0.1;
       if (!wasGrounded && this.vy === 0 && prevY < this.y + 0.001) this.events.push('land');

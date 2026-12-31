@@ -60,7 +60,7 @@ function noiseHit(t: number, vol: number, dur: number, freq: number) {
   n.connect(f).connect(g).connect(sfxBus); n.start(t);
 }
 
-export type Sfx = 'jump' | 'land' | 'ember' | 'lantern' | 'hurt' | 'bop' | 'splash' | 'win' | 'respawn' | 'step' | 'click' | 'out' | 'hide' | 'show' | 'flower';
+export type Sfx = 'ready' | 'unready' | 'jump' | 'land' | 'ember' | 'lantern' | 'hurt' | 'bop' | 'splash' | 'win' | 'respawn' | 'step' | 'click' | 'out' | 'hide' | 'show' | 'flower';
 let emberStep = 0;
 export function sfx(kind: Sfx) {
   const c = ensure(); if (!c || !prefs.sfx) return;
@@ -77,6 +77,7 @@ export function sfx(kind: Sfx) {
     case 'respawn': [79, 84].forEach((m, i) => tine(sfxBus, t + i * 0.12, mtof(m), 0.08)); break;
     case 'win': [72, 76, 79, 84, 88, 91, 96].forEach((m, i) => tine(sfxBus, t + i * 0.1, mtof(m), 0.1)); break;
     case 'out': [76, 72, 69, 64].forEach((m, i) => tine(sfxBus, t + 0.15 + i * 0.14, mtof(m), 0.07)); break;
+    case 'ready': case 'unready': tone(sfxBus, t, 340, 0.04, 0.1, 'sine', 380); break;
     case 'hide': noiseHit(t, 0.07, 0.18, 1500); tone(sfxBus, t, 420, 0.06, 0.18, 'sine', 210); break;
     case 'show': noiseHit(t, 0.05, 0.1, 2600); tone(sfxBus, t, 260, 0.07, 0.16, 'sine', 560); break;
     case 'flower': [79, 83, 86, 91, 95].forEach((m, i) => tine(sfxBus, t + i * 0.11, mtof(m), 0.09)); break;

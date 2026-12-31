@@ -49,7 +49,7 @@ export const LEVELS: LevelData[] = [
     b.ground(23, 34).lantern(25, 10).moth(31, 10);
     b.water(35, 50).lily(36, 11, 4, 2.2).lily(43, 10, 4, 2.6).embersRow(37, 48, 7, 2);
     b.ground(51, 62).plat(54, 58, 8).embersRow(54, 58, 7);
-    b.night(60, 61, 6).shade(57, 58, 4).night(51, 52, 3).flower(51, 1);
+    b.night(60, 61, 6).shade(57, 58, 4).night(52, 53, 3).flower(52, 1);
     b.water(63, 76).shade(64, 67, 11).lily(69, 11, 3, 2.4).shade(75, 76, 11).embersRow(64, 67, 9).embersRow(70, 73, 8);
     b.ground(77, 92).lantern(79, 10).moth(86, 10).thorns(89, 90, 10).embersRow(88, 91, 8);
     b.water(93, 108).lily(94, 11, 5, 2.8).plat(102, 104, 9).shade(106, 108, 11).embersRow(95, 100, 8).embersRow(102, 104, 8);

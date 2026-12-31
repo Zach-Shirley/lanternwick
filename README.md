@@ -12,6 +12,7 @@ Wick is a small candle sprite lost in a moonlit forest strung with paper lantern
 
 - Keyboard: ← → or A / D to move, Space / ↑ / W to jump (hold for a higher jump), ↓ / S / Shift to hide or show your flame, P or Esc to pause, Enter to continue on the end screen.
 - Touch: arrow buttons on the left, 🌙 (hide your flame) and jump on the right.
+- On a block that would vanish, the change waits until you jump off it, so nothing has to be swapped in mid-air (you still can).
 - Wick has three flames. Thorns, water and moths each cost one. Hop on a moth from above to bop it.
 - Touch a paper lantern to light it. It becomes your restart point and refills your flames.
 - Each level has three stars: reach the moon gate, gather 75% of the embers, and beat the par time. Your best score per level is saved.
@@ -36,7 +37,7 @@ Vite and TypeScript, drawn on a 2D canvas, with no runtime dependencies. Levels 
 
 ## Verification
 
-- `npm test` (29 tests): a reachability search over each level's tiles confirms that each level's moon gate can be reached with Wick's real jump height and distance, and that no ember is buried in stone. A second search plays the real movement rules and shows every moonflower can be reached, but only by hiding the flame. Movement tests cover standing, jump height and gap distance, falling into a pit and respawning, shade blocks holding Wick only when lit, jumping up through branches, lanterns as checkpoints, hiding the flame, bopping or bumping a moth, and thorns.
+- `npm test` (37 tests): a reachability search over each level's tiles confirms that each level's moon gate can be reached with Wick's real jump height and distance, and that no ember is buried in stone. A second search plays the real movement rules and shows every moonflower can be reached, but only by hiding the flame, and without ever swapping in mid-air. Movement tests cover standing, jump height and gap distance, falling into a pit and respawning, shade blocks holding Wick only when lit, jumping up through branches, lanterns as checkpoints, hiding the flame, bopping or bumping a moth, and thorns.
 - Headless Chromium (Playwright): menu, how-to screen, play, pause (Space can't press a button by accident and Enter resumes), reaching the gate, the stars and score screen, the best score being saved, moving to the next level, every level's opening view, the 812×375 touch layout, and an offline reload under `/play/lanternwick/` served by the service worker. No console errors.
 - A separate AI agent play-tested the live site in a browser.
 - Not tested: real phones and how the music sounds on phone speakers.

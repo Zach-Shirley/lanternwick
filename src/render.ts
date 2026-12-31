@@ -350,7 +350,7 @@ export class Renderer {
     // wick string
     c.strokeStyle = '#3a2a30'; c.lineWidth = 2; c.beginPath(); c.moveTo(0, -bh); c.lineTo(0, -bh - s * 0.08); c.stroke();
     // flame: size shows remaining flames
-    const fs = (0.6 + g.flames * 0.18) * (g.hidden ? 0.3 : 1);
+    const fs = (0.6 + g.flames * 0.18) * (g.waiting ? 0.65 + 0.35 * Math.sin(t * 14) : g.hidden ? 0.3 : 1);   // flutters while a swap waits for the jump
     const fl = Math.sin(t * 18) * 0.06 + Math.sin(t * 11) * 0.05;
     const fx = -g.vx * 0.012 * s, fy = -bh - s * 0.08;
     const og = c.createRadialGradient(fx * 0.5, fy - s * 0.18 * fs, 0, fx * 0.5, fy - s * 0.18 * fs, s * 0.4 * fs);
